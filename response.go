@@ -166,6 +166,42 @@ type ContractSource struct {
 	SwarmSource          string `json:"SwarmSource"`
 }
 
+// UnmarshalJSON accepts empty compiler settings for unverified contracts.
+func (s *ContractSource) UnmarshalJSON(data []byte) error {
+	type source ContractSource
+	aux := struct {
+		*source
+		OptimizationUsed *string `json:"OptimizationUsed"`
+		Runs             *string `json:"Runs"`
+	}{source: (*source)(s)}
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+
+	parse := func(value *string, dst *int) error {
+		if value == nil {
+			return nil
+		}
+		if *value == "" {
+			*dst = 0
+			return nil
+		}
+		n, err := strconv.Atoi(*value)
+		if err != nil {
+			return err
+		}
+		*dst = n
+		return nil
+	}
+	if err := parse(aux.OptimizationUsed, &s.OptimizationUsed); err != nil {
+		return fmt.Errorf("OptimizationUsed: %w", err)
+	}
+	if err := parse(aux.Runs, &s.Runs); err != nil {
+		return fmt.Errorf("Runs: %w", err)
+	}
+	return nil
+}
+
 // ExecutionStatus holds info from query for transaction execution status
 type ExecutionStatus struct {
 	// 0 = pass, 1 = error
